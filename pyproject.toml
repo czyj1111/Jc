@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentroute-lite"
+version = "0.1.0"
+description = "Explicit, minimal local/cloud text-task routing with a deterministic offline demo."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "AgentRoute Lite contributors" }]
+keywords = ["cli", "ollama", "xai", "text", "routing", "mvp"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Utilities",
+]
+dependencies = []
+
+[project.scripts]
+agentroute = "agentroute.__main__:main"
+
+[tool.setuptools]
+packages = ["agentroute"]

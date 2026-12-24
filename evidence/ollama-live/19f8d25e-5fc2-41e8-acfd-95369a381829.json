@@ -1,0 +1,13 @@
+{
+  "duration_ms": 30029,
+  "error_code": "timeout",
+  "provider": "ollama",
+  "run_id": "19f8d25e-5fc2-41e8-acfd-95369a381829",
+  "simulated": false,
+  "status": "error",
+  "timestamp": "2026-12-24T14:21:24Z",
+  "usage": {
+    "input_tokens": null,
+    "output_tokens": null
+  }
+}

@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AgentRoute Lite is a small, standard-library Python tool that sends one text task to an offline demo, local Ollama, or xAI Grok with explicit routing and redacted run metadata.">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>AgentRoute Lite — one text task, one explicit route</title>
+  <style>
+    :root {
+      --paper: #f5f2ea;
+      --paper-deep: #ebe5d8;
+      --card: #fffdf8;
+      --ink: #17212b;
+      --muted: #586472;
+      --line: #d9d2c3;
+      --navy: #102432;
+      --teal: #0b766f;
+      --teal-soft: #d8efeb;
+      --amber: #9a4d09;
+      --amber-soft: #fbe8c8;
+      --red: #9f2d2d;
+      --radius: 16px;
+      --shadow: 0 14px 36px rgba(21, 35, 46, 0.09);
+      --mono: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 8% 12%, rgba(11, 118, 111, 0.07), transparent 28rem),
+        var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 17px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--teal); }
+    a:hover { color: var(--navy); }
+    a:focus-visible, button:focus-visible, textarea:focus-visible {
+      outline: 3px solid #e39a32;
+      outline-offset: 3px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: 1rem;
+      top: -5rem;
+      padding: 0.55rem 0.9rem;
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--navy);
+      font-weight: 700;
+      z-index: 20;
+    }
+    .skip-link:focus { top: 1rem; }
+
+    .wrap {
+      width: min(1120px, calc(100% - 2.5rem));
+      margin-inline: auto;
+    }
+
+    .site-header {
+      border-bottom: 1px solid rgba(217, 210, 195, 0.8);
+      background: rgba(245, 242, 234, 0.92);
+    }
+    .site-header .wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 68px;
+      flex-wrap: wrap;
+      padding-block: 0.65rem;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      color: var(--ink);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      text-decoration: none;
+    }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--navy);
+      color: #f6e3ba;
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+    .site-nav { display: flex; flex-wrap: wrap; gap: 0.35rem 1.15rem; font-size: 0.94rem; }
+    .site-nav a { color: var(--muted); font-weight: 650; text-decoration: none; }
+    .site-nav a:hover { color: var(--teal); text-decoration: underline; }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      margin-top: 1.5rem;
+      padding: clamp(2.2rem, 6vw, 5.2rem);
+      border-radius: 28px;
+      background:
+        radial-gradient(circle at 88% 12%, rgba(28, 162, 150, 0.5), transparent 38%),
+        linear-gradient(135deg, #0f2535 0%, #123d47 62%, #0d665f 100%);
+      color: #f8f4ea;
+      box-shadow: 0 26px 60px rgba(13, 40, 53, 0.22);
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -110px;
+      bottom: -140px;
+      width: 420px;
+      height: 420px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 50%;
+      box-shadow: 0 0 0 44px rgba(255, 255, 255, 0.035), 0 0 0 96px rgba(255, 255, 255, 0.025);
+      pointer-events: none;
+    }
+    .hero > * { position: relative; z-index: 1; }
+    .eyebrow {
+      margin: 0 0 1.1rem;
+      color: #f1c983;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+    h1, h2, h3 { line-height: 1.15; letter-spacing: -0.025em; }
+    h1 {
+      max-width: 880px;
+      margin: 0;
+      font-size: clamp(2.35rem, 6.2vw, 4.7rem);
+      font-weight: 830;
+    }
+    h1 span { color: #8fe1d6; }
+    .lede {
+      max-width: 730px;
+      margin: 1.4rem 0 0;
+      color: #dfe9e8;
+      font-size: clamp(1.06rem, 2.1vw, 1.28rem);
+    }
+    .honesty {
+      max-width: 800px;
+      margin: 1.5rem 0 0;
+      padding: 0.9rem 1.05rem;
+      border-left: 3px solid #f1c983;
+      border-radius: 0 10px 10px 0;
+      background: rgba(6, 21, 30, 0.36);
+      color: #f4efe2;
+      font-size: 0.95rem;
+    }
+    .honesty strong { color: #ffe2a7; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.9rem; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      padding: 0.65rem 1.15rem;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      background: #f1c983;
+      color: #162b38;
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 780;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 120ms ease, background 120ms ease;
+    }
+    .btn:hover { background: #ffda99; color: #102432; transform: translateY(-1px); }
+    .btn.secondary {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(255, 255, 255, 0.38);
+      color: #f8f4ea;
+    }
+    .btn.secondary:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
+
+    main section { margin-top: clamp(3.4rem, 8vw, 6rem); }
+    .section-head { max-width: 760px; margin-bottom: 1.7rem; }
+    .kicker {
+      margin: 0 0 0.5rem;
+      color: var(--teal);
+      font-family: var(--mono);
+      font-size: 0.77rem;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+    h2 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 800; }
+    h3 { margin: 0; font-size: 1.18rem; font-weight: 780; }
+    .section-head p { margin: 0.75rem 0 0; color: var(--muted); }
+
+    .provider-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .provider-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      padding: 1.35rem;
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--teal);
+      border-radius: var(--radius);
+      background: var(--card);
+      box-shadow: 0 5px 18px rgba(25, 37, 45, 0.04);
+    }
+    .provider-card.demo { border-top-color: var(--teal); }
+    .provider-card.ollama { border-top-color: #4b6f8a; }
+    .provider-card.xai { border-top-color: #b76822; }
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+    .badge {
+      display: inline-block;
+      flex: 0 0 auto;
+      padding: 0.22rem 0.55rem;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1.45;
+      white-space: nowrap;
+    }
+    .badge.simulated { background: var(--teal-soft); color: #07534e; }
+    .badge.config { background: var(--amber-soft); color: var(--amber); }
+    .provider-card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    .provider-card .endpoint {
+      display: block;
+      padding: 0.55rem 0.65rem;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #f7f3ea;
+      color: var(--navy);
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    .provider-card .verified { margin-top: auto; padding-top: 0.7rem; border-top: 1px dashed var(--line); font-size: 0.86rem; }
+
+    .demo-panel {
+      padding: clamp(1.3rem, 3.4vw, 2.3rem);
+      border: 1px solid #c9dcd9;
+      border-radius: 24px;
+      background: linear-gradient(180deg, #f0faf8, #e6f3f0);
+    }
+    .demo-panel .section-head { margin-bottom: 1.2rem; }
+    .demo-panel .demo-warning {
+      display: inline-block;
+      margin-left: 0.35rem;
+      vertical-align: middle;
+      padding: 0.28rem 0.65rem;
+      border: 1px solid #0b766f;
+      border-radius: 999px;
+      background: #fff;
+      color: #07534e;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .demo-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 1.2rem; align-items: start; }
+    .demo-form label { display: block; margin-bottom: 0.4rem; font-size: 0.9rem; font-weight: 750; }
+    .demo-form textarea {
+      width: 100%;
+      min-height: 166px;
+      padding: 0.85rem 0.95rem;
+      border: 1px solid #a9c5c1;
+      border-radius: 12px;
+      background: #fffefb;
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.97rem;
+      line-height: 1.5;
+      resize: vertical;
+    }
+    .demo-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.65rem; margin-top: 0.8rem; }
+    .demo-actions .btn { background: var(--navy); color: #fffaf0; }
+    .demo-actions .btn:hover { background: #163c4f; color: #fff; }
+    .demo-actions .btn.ghost { background: transparent; border-color: #9bb9b5; color: var(--navy); }
+    .demo-actions .btn.ghost:hover { background: #d9ebe8; }
+    #demo-status { color: #3c5754; font-size: 0.86rem; }
+    .demo-result-label { margin: 0 0 0.4rem; color: #07534e; font-family: var(--mono); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+    #demo-output {
+      min-height: 288px;
+      max-height: 430px;
+      margin: 0;
+      padding: 1rem;
+      overflow: auto;
+      border: 1px solid #1e4b55;
+      border-radius: 13px;
+      background: #102632;
+      color: #e7f5f2;
+      font-family: var(--mono);
+      font-size: 0.80rem;
+      line-height: 1.62;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .demo-finetext { margin: 0.75rem 0 0; color: #45615e; font-size: 0.84rem; }
+
+    .arch-card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+    }
+    .diagram-wrap { overflow-x: auto; padding: 1.1rem 1.1rem 0.4rem; }
+    .diagram { display: block; width: 100%; min-width: 790px; height: auto; }
+    .diagram text { font-family: var(--sans); fill: var(--ink); }
+    .diagram .d-title { font-size: 15px; font-weight: 750; }
+    .diagram .d-sub { font-size: 12px; fill: #596773; }
+    .diagram .d-mono { font-family: var(--mono); font-size: 11.5px; fill: #1a4655; }
+    .diagram .d-box { fill: #f7f2e8; stroke: #cfc5b3; stroke-width: 1.4; }
+    .diagram .d-box.sim { fill: #e3f4f0; stroke: #70b3aa; }
+    .diagram .d-box.cloud { fill: #fdeedb; stroke: #d9a263; }
+    .diagram .d-box.local { fill: #e7eef4; stroke: #91adc1; }
+    .diagram .d-box.result { fill: #182f3d; stroke: #182f3d; }
+    .diagram .d-box.result text { fill: #f6f0e3; }
+    .diagram .d-box.result .d-sub { fill: #c9dbdf; }
+    .diagram .d-arrow { stroke: #768896; stroke-width: 1.7; fill: none; }
+    .diagram .d-note { font-family: var(--mono); font-size: 10.5px; fill: #675c4c; }
+    .arch-caption { margin: 0; padding: 0.8rem 1.4rem 1.3rem; color: var(--muted); font-size: 0.9rem; }
+
+    .install-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+      gap: 1.4rem;
+      padding: clamp(1.3rem, 3vw, 2rem);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--card);
+    }
+    .install-card p { margin: 0 0 0.85rem; color: var(--muted); }
+    .install-card ul { margin: 0; padding-left: 1.15rem; color: var(--muted); }
+    .install-card li + li { margin-top: 0.35rem; }
+    .code-label { margin: 0 0 0.35rem; color: var(--teal); font-family: var(--mono); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+    pre.code {
+      margin: 0 0 0.85rem;
+      padding: 0.95rem 1rem;
+      overflow-x: auto;
+      border: 1px solid #263d4a;
+      border-radius: 12px;
+      background: #102632;
+      color: #e9f5f2;
+      font-family: var(--mono);
+      font-size: 0.80rem;
+      line-height: 1.6;
+      white-space: pre;
+    }
+    .note {
+      margin-top: 1.3rem;
+      padding: 1rem 1.15rem;
+      border: 1px solid #d8c8a9;
+      border-radius: 12px;
+      background: #fcf4e4;
+      color: #604c2e;
+      font-size: 0.9rem;
+    }
+    .note strong { color: #543b18; }
+
+    .scope-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .scope-card { padding: 1.2rem 1.3rem; border: 1px solid var(--line); border-radius: 16px; background: rgba(255, 253, 248, 0.7); }
+    .scope-card h3 { font-size: 1.02rem; }
+    .scope-card ul { margin: 0.65rem 0 0; padding-left: 1.15rem; color: var(--muted); font-size: 0.93rem; }
+    .scope-card li + li { margin-top: 0.28rem; }
+
+    .site-footer { margin-top: 4.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.87rem; }
+    .site-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.7rem 1.5rem; padding-block: 1.6rem 2.3rem; }
+    .site-footer p { margin: 0; max-width: 720px; }
+
+    @media (max-width: 900px) {
+      .provider-grid { grid-template-columns: 1fr; }
+      .demo-grid, .install-card { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 620px) {
+      .wrap { width: min(100% - 1.5rem, 1120px); }
+      .hero { border-radius: 20px; }
+      .scope-grid { grid-template-columns: 1fr; }
+      .site-nav { gap: 0.3rem 0.8rem; font-size: 0.86rem; }
+      .badge { white-space: normal; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .btn { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="#top" aria-label="AgentRoute Lite home">
+        <span class="brand-mark" aria-hidden="true">AR</span>
+        <span>AgentRoute Lite</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#providers">Providers</a>
+        <a href="#demo">Offline demo</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#install">Install &amp; test</a>
+        <a href="#scope">Scope</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <p class="eyebrow">Open source MVP · Python 3.10+ · standard library only</p>
+      <h1 id="hero-title">One text task. <span>One explicit route.</span></h1>
+      <p class="lede">
+        AgentRoute Lite is a tiny, inspectable command-line tool for sending a text task to a
+        deterministic offline demo, a local Ollama model, or xAI Grok. You choose the provider
+        every time. It never silently falls back, and its run metadata never stores your task,
+        the model's answer, or your API key.
+      </p>
+      <p class="honesty">
+        <strong>Honest release status:</strong> the offline demo works today with no key. The
+        Ollama and xAI adapters are implemented and covered by automated tests with mocked HTTP.
+        <strong>No live xAI / Grok request was made for this release</strong>, so live cloud use
+        is not verified; the browser demo below is a local simulation, not an AI result.
+      </p>
+      <div class="hero-actions">
+        <a class="btn" href="#demo">Try the offline demo</a>
+        <a class="btn secondary" href="#install">Install &amp; test</a>
+      </div>
+    </section>
+
+    <section id="providers" aria-labelledby="providers-title">
+      <div class="section-head">
+        <p class="kicker">Explicit routing</p>
+        <h2 id="providers-title">Three routes. No surprise switching.</h2>
+        <p>
+          The <code>--provider</code> flag accepts exactly one value. A failed call returns a safe
+          error; it is never retried against a different provider.
+        </p>
+      </div>
+      <div class="provider-grid">
+        <article class="provider-card demo">
+          <div class="card-top">
+            <h3>Demo</h3>
+            <span class="badge simulated">SIMULATED · no key</span>
+          </div>
+          <p>
+            Deterministic, offline, and clearly labelled. The output starts with a simulated-demo
+            notice and is never presented as AI-generated. Use it to inspect the JSON contract,
+            metadata logging, and a reproducible demo.
+          </p>
+          <code class="endpoint">--provider demo</code>
+          <p class="verified"><strong>Verified:</strong> runs offline with no key; covered by the
+            automated test suite and captured in the evidence bundle.</p>
+        </article>
+
+        <article class="provider-card ollama">
+          <div class="card-top">
+            <h3>Ollama</h3>
+            <span class="badge config">Requires configuration</span>
+          </div>
+          <p>
+            A loopback adapter that posts to the fixed local endpoint. Confirm that your Ollama service uses a local model. You supply an already
+            available local model with <code>--model</code>; streaming is off and cloud-tagged
+            models are rejected. AgentRoute Lite never downloads a model.
+          </p>
+          <code class="endpoint">POST http://127.0.0.1:11434/api/chat</code>
+          <p class="verified"><strong>Automated coverage:</strong> mocked success, token parsing,
+            timeout, invalid JSON and error redaction. An independent live local probe also
+            succeeded with a longer timeout; results depend on your installation and model.</p>
+        </article>
+
+        <article class="provider-card xai">
+          <div class="card-top">
+            <h3>xAI Grok</h3>
+            <span class="badge config">Requires configuration</span>
+          </div>
+          <p>
+            A real Responses API adapter at a fixed endpoint. A request needs an explicit
+            <code>--model</code>, <code>--allow-cloud</code> and <code>XAI_API_KEY</code> in the
+            environment. Redirects and environment proxies are disabled.
+          </p>
+          <code class="endpoint">POST https://api.x.ai/v1/responses</code>
+          <p class="verified"><strong>Automated coverage:</strong> mocked success, auth and rate
+            limit errors, timeout and malformed JSON. No live cloud request was made for this
+            release.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="demo" class="demo-panel" aria-labelledby="demo-title">
+      <div class="section-head">
+        <p class="kicker">Browser-local simulation</p>
+        <h2 id="demo-title">Offline demo <span class="demo-warning">SIMULATED · NOT AN AI MODEL</span></h2>
+        <p>
+          Edit the task and run it. Everything below happens in this page with plain local
+          JavaScript. It is a deterministic imitation of the CLI's demo output, sends no request
+          anywhere, and is <strong>not generated by an AI model</strong>.
+        </p>
+      </div>
+      <div class="demo-grid">
+        <div class="demo-form">
+          <label for="demo-task">Synthetic task</label>
+          <textarea id="demo-task" maxlength="4096" rows="5" spellcheck="false">Create a three-step weekly maintenance checklist for a community bike workshop. Keep each step short and include a safety check.</textarea>
+          <div class="demo-actions">
+            <button id="demo-run" class="btn" type="button">Run offline demo</button>
+            <button id="demo-clear" class="btn ghost" type="button">Reset example</button>
+          </div>
+          <p id="demo-status" role="status" aria-live="polite">Ready — simulated locally.</p>
+          <p class="demo-finetext">
+            Empty or over-long tasks are rejected just like the CLI. Nothing is uploaded, stored
+            in browser storage, or sent to Ollama, xAI, or any proxy.
+          </p>
+        </div>
+        <div>
+          <p class="demo-result-label">Simulated output · not model-generated</p>
+          <pre id="demo-output" data-simulated="true" role="log" aria-live="polite">[SIMULATED DEMO - not generated by an AI model]
+This deterministic local placeholder shows the AgentRoute output shape.
+Select "Run offline demo" to simulate a task.</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" aria-labelledby="architecture-title">
+      <div class="section-head">
+        <p class="kicker">Small on purpose</p>
+        <h2 id="architecture-title">Architecture at a glance</h2>
+        <p>
+          One process, one provider call, one stdout JSON object and one redacted metadata file.
+          Nothing in this version runs tools, touches a database, or hosts a server.
+        </p>
+      </div>
+      <figure class="arch-card" style="margin: 0;">
+        <div class="diagram-wrap">
+          <svg class="diagram" viewBox="0 0 960 376" role="img" aria-labelledby="arch-title arch-desc">
+            <title id="arch-title">AgentRoute Lite request flow</title>
+            <desc id="arch-desc">A caller runs the command line with one task and one provider. Validation and the cloud gate select exactly one of three adapters: demo, local Ollama at loopback, or xAI with explicit flags. The chosen adapter returns stdout JSON and one metadata log containing no task, output, or key.</desc>
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#768896"></path>
+              </marker>
+            </defs>
+            <rect class="d-box" x="8" y="132" width="168" height="92" rx="14"></rect>
+            <text class="d-title" x="26" y="165">Caller / CLI</text>
+            <text class="d-sub" x="26" y="188">one --task, one --provider</text>
+            <text class="d-mono" x="26" y="207">python -m agentroute run</text>
+
+            <path class="d-arrow" d="M 180 178 L 232 178" marker-end="url(#arrow)"></path>
+
+            <rect class="d-box" x="238" y="118" width="206" height="120" rx="14"></rect>
+            <text class="d-title" x="256" y="150">Validate + route</text>
+            <text class="d-sub" x="256" y="172">length ≤ 4096 · non-empty</text>
+            <text class="d-sub" x="256" y="192">cloud gate: flag + key</text>
+            <text class="d-sub" x="256" y="212">no silent fallback</text>
+
+            <path class="d-arrow" d="M 448 160 C 486 160, 486 64, 526 64" marker-end="url(#arrow)"></path>
+            <path class="d-arrow" d="M 448 178 L 526 178" marker-end="url(#arrow)"></path>
+            <path class="d-arrow" d="M 448 196 C 486 196, 486 296, 526 296" marker-end="url(#arrow)"></path>
+
+            <rect class="d-box sim" x="532" y="28" width="210" height="72" rx="13"></rect>
+            <text class="d-title" x="550" y="58">Demo · offline</text>
+            <text class="d-sub" x="550" y="80">simulated: true · no network</text>
+
+            <rect class="d-box local" x="532" y="142" width="210" height="72" rx="13"></rect>
+            <text class="d-title" x="550" y="172">Ollama · local</text>
+            <text class="d-sub" x="550" y="194">127.0.0.1:11434 · stream false</text>
+
+            <rect class="d-box cloud" x="532" y="260" width="210" height="72" rx="13"></rect>
+            <text class="d-title" x="550" y="290">xAI Grok · explicit</text>
+            <text class="d-sub" x="550" y="312">api.x.ai · flag + key · no redirects</text>
+
+            <path class="d-arrow" d="M 746 178 L 790 178" marker-end="url(#arrow)"></path>
+            <path class="d-arrow" d="M 842 140 L 842 126" marker-end="url(#arrow)"></path>
+            <path class="d-arrow" d="M 860 214 L 860 228" marker-end="url(#arrow)"></path>
+
+            <rect class="d-box result" x="770" y="42" width="182" height="82" rx="13"></rect>
+            <text class="d-title" x="788" y="73">stdout · one JSON</text>
+            <text class="d-sub" x="788" y="95">provider · status · output</text>
+            <text class="d-sub" x="788" y="112">usage · duration_ms</text>
+
+            <rect class="d-box" x="770" y="214" width="182" height="98" rx="13"></rect>
+            <text class="d-title" x="788" y="244">metadata log file</text>
+            <text class="d-sub" x="788" y="266">provider · status · usage</text>
+            <text class="d-sub" x="788" y="284">run_id · duration_ms</text>
+            <text class="d-sub" x="788" y="301">no task · no output · no key</text>
+
+            <text class="d-note" x="238" y="278">Fixed endpoints. Timeout: 30 s default, configurable.</text>
+            <text class="d-note" x="238" y="298">Errors use controlled codes, never raw server text.</text>
+            <text class="d-note" x="238" y="318">The metadata file is one fresh JSON file per run.</text>
+          </svg>
+        </div>
+        <figcaption class="arch-caption">
+          Figure: the explicit routing path. Real providers are the local Ollama adapter and the
+          cloud xAI adapter; the demo is simulated and never claims to be a model answer.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section id="install" aria-labelledby="install-title">
+      <div class="section-head">
+        <p class="kicker">No dependency install</p>
+        <h2 id="install-title">Install &amp; test</h2>
+        <p>You need Python 3.10 or newer. The project uses only the standard library.</p>
+      </div>
+      <div class="install-card">
+        <div>
+          <p>
+            Download or clone the reviewed repository, then run these commands from its root.
+            There is no package to install and no virtual environment is required.
+          </p>
+          <ul>
+            <li>Default route: <code>--provider demo</code>, offline and deterministic.</li>
+            <li>Real local route: <code>--provider ollama --model MODEL</code>.</li>
+            <li>Real cloud route: add <code>--allow-cloud</code> and set <code>XAI_API_KEY</code>.</li>
+            <li>Every run writes one new metadata file under <code>--log-dir</code>.</li>
+          </ul>
+        </div>
+        <div>
+          <p class="code-label">Help</p>
+          <pre class="code">python -m agentroute --help</pre>
+          <p class="code-label">Reproducible offline demo</p>
+          <pre class="code">python -m agentroute run --provider demo --task "Summarize a maintenance checklist" --log-dir evidence/demo</pre>
+          <p class="code-label">Test suite (standard-library unittest)</p>
+          <pre class="code">python -m unittest discover -s tests -v</pre>
+          <p class="code-label">Real provider shapes — needs your configuration</p>
+          <pre class="code">python -m agentroute run --provider ollama --model MODEL --task "Say hello" --timeout 150 --log-dir runs
+python -m agentroute run --provider xai --model MODEL --task "Say hello" --allow-cloud --log-dir runs</pre>
+        </div>
+      </div>
+      <p class="note">
+        <strong>Please do not put an API key in a command line or in a task.</strong> The xAI key is
+        read only from the <code>XAI_API_KEY</code> environment variable. Logs omit task text,
+        model output, model names and keys, but stdout does include the model output so the caller
+        can use it. Your shell history and stdout are yours to manage.
+      </p>
+    </section>
+
+    <section id="scope" aria-labelledby="scope-title">
+      <div class="section-head">
+        <p class="kicker">Scope boundaries</p>
+        <h2 id="scope-title">What this MVP is — and is not</h2>
+      </div>
+      <div class="scope-grid">
+        <div class="scope-card">
+          <h3>In scope today</h3>
+          <ul>
+            <li>One text task routed to exactly one of three providers.</li>
+            <li>Explicit cloud opt-in and a key-presence check before any request.</li>
+            <li>Safe error codes, fixed endpoints, no redirects, no proxy usage, HTTP timeouts.</li>
+            <li>One privacy-preserving metadata file per run and a single JSON object on stdout.</li>
+            <li>An offline demo, a static docs page, and a standard-library test suite.</li>
+          </ul>
+        </div>
+        <div class="scope-card">
+          <h3>Deliberately out of scope</h3>
+          <ul>
+            <li>No GUI backend, database, multi-user accounts, billing or trading.</li>
+            <li>No remote command execution, agents, tools, or autonomous actions.</li>
+            <li>No streaming, automatic provider fallback, or cost calculation.</li>
+            <li>No live Grok claim: the xAI path is protocol-complete and mock-tested only in this release.</li>
+            <li>No implication that any application has been submitted, approved, or guaranteed.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="note">
+        <strong>Open source:</strong> released under the MIT License. Copyright belongs to the
+        AgentRoute Lite contributors; this is a new project with no invented history or adoption.
+        AgentRoute Lite is independent and is not affiliated with or endorsed by xAI or Ollama.
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>AgentRoute Lite · MIT License · a small, honest first MVP for explicit local / cloud text routing.</p>
+      <p><a href="#top">Back to top</a></p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var taskInput = document.getElementById("demo-task");
+      var runButton = document.getElementById("demo-run");
+      var resetButton = document.getElementById("demo-clear");
+      var output = document.getElementById("demo-output");
+      var status = document.getElementById("demo-status");
+      var defaultTask = taskInput.value;
+      var maxChars = 4096;
+      var label = "[SIMULATED DEMO - not generated by an AI model]";
+
+      function buildSimulatedOutput(rawTask) {
+        var chars = Array.from(rawTask);
+        if (chars.length > maxChars) {
+          return {
+            ok: false,
+            output: label + "\nInput rejected: the task must be at most " + maxChars + " characters."
+          };
+        }
+        var task = rawTask.trim();
+        if (!task) {
+          return {
+            ok: false,
+            output: label + "\nInput rejected: the task must not be empty."
+          };
+        }
+        var words = task.split(/\s+/u).filter(function (word) { return word.length > 0; });
+        var lines = task.split(/\r?\n/).map(function (line) { return line.trim(); })
+          .filter(function (line) { return line.length > 0; });
+        var firstLine = lines.length > 0 ? lines[0] : task;
+        var firstChars = Array.from(firstLine);
+        var preview = firstChars.length <= 80
+          ? firstLine
+          : firstChars.slice(0, 77).join("") + "...";
+        return {
+          ok: true,
+          output: label + "\n" +
+            "This deterministic offline placeholder shows the AgentRoute output shape.\n" +
+            "Task preview: " + preview + "\n" +
+            "Task stats: " + words.length + " words, " + Array.from(task).length + " characters, " +
+            lines.length + " non-empty lines.\n" +
+            "Suggested checklist:\n" +
+            "1. Confirm the task's scope and constraints.\n" +
+            "2. Break the work into small, verifiable steps.\n" +
+            "3. Record the outcome and any follow-up items.\n"
+        };
+      }
+
+      function runOfflineDemo() {
+        var result = buildSimulatedOutput(taskInput.value);
+        output.dataset.simulated = "true";
+        output.textContent = result.output;
+        status.textContent = result.ok
+          ? "Simulated locally — no network request was made."
+          : "Simulated validation error — no network request was made.";
+      }
+
+      runButton.addEventListener("click", runOfflineDemo);
+      resetButton.addEventListener("click", function () {
+        taskInput.value = defaultTask;
+        runOfflineDemo();
+        taskInput.focus();
+      });
+      runOfflineDemo();
+    }());
+  </script>
+</body>
+</html>

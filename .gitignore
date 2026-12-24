@@ -1,0 +1,27 @@
+# Python bytecode and build artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual environments and test caches
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.coverage
+
+# Local run output (evidence/ is intentionally versioned)
+runs/
+
+# Local sandbox file-permission recovery artifacts (not project content)
+.acl-recovery/
+
+# Editors and operating system noise
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+Desktop.ini

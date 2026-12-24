@@ -1,0 +1,12 @@
+{
+  "duration_ms": 0,
+  "provider": "demo",
+  "run_id": "4b624ec2-633b-4f17-8933-78a56d1ca282",
+  "simulated": true,
+  "status": "ok",
+  "timestamp": "2026-12-24T14:25:03Z",
+  "usage": {
+    "input_tokens": null,
+    "output_tokens": null
+  }
+}
